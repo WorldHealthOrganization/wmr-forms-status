@@ -89,11 +89,11 @@ export const OrganisationUnitList: React.FC<OrganisationUnitListProps> = ({ data
       setError('');
       
       // Execute SQL views first
-      devLog.log('🔄 Executing SQL views...');
+      devLog.log('Executing SQL views...');
       await DHIS2Api.initializeSQLViews();
       
       // Load initial data in parallel (excluding approval status)
-      devLog.log('🔄 Loading initial data...');
+      devLog.log('Loading initial data...');
       const [
         units,
         completenessData,
@@ -112,7 +112,7 @@ export const OrganisationUnitList: React.FC<OrganisationUnitListProps> = ({ data
       setSubnationalDataMap(subnationalData);
 
       // Load IR counts, form progress (lightweight), and approval statuses in parallel
-      devLog.log('🔄 Loading IR counts, form progress, and approval statuses...');
+      devLog.log('Loading IR counts, form progress, and approval statuses...');
       const orgUnitIds = units.map(u => u.id);
       const [irCounts, progressMap, approvals] = await Promise.all([
         DHIS2Api.getIREventCounts(orgUnitIds, selectedPeriod),
@@ -125,7 +125,7 @@ export const OrganisationUnitList: React.FC<OrganisationUnitListProps> = ({ data
 
       setLoading(false);
       
-      devLog.log('✅ All data loaded successfully');
+      devLog.log('All data loaded successfully');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load data');
       setLoading(false);
@@ -176,13 +176,13 @@ export const OrganisationUnitList: React.FC<OrganisationUnitListProps> = ({ data
       
       // Filter out dates that are more than 1 year in the future or before 2000
       if (dateYear > currentYear + 1 || dateYear < 2000) {
-        devLog.warn(`⚠️ Invalid date detected: ${dateString} (year: ${dateYear})`);
+        devLog.warn(`Invalid date detected: ${dateString} (year: ${dateYear})`);
         return '-'; // Return dash for invalid dates
       }
       
       // Check if date is invalid (NaN)
       if (isNaN(date.getTime())) {
-        devLog.warn(`⚠️ Invalid date format: ${dateString}`);
+        devLog.warn(`Invalid date format: ${dateString}`);
         return '-';
       }
       
@@ -192,7 +192,7 @@ export const OrganisationUnitList: React.FC<OrganisationUnitListProps> = ({ data
         day: 'numeric' 
       });
     } catch (error) {
-      devLog.warn(`⚠️ Error formatting date: ${dateString}`, error);
+      devLog.warn(`Error formatting date: ${dateString}`, error);
       return '-'; // Return dash instead of original string for errors
     }
   };
@@ -202,12 +202,12 @@ export const OrganisationUnitList: React.FC<OrganisationUnitListProps> = ({ data
     if (!dataSet) return;
     
     try {
-      devLog.log('🔄 Loading data elements...');
+      devLog.log('Loading data elements...');
       const elements = await DHIS2Api.getDataSetElements(dataSet.id);
       setDataElements(elements);
-      devLog.log('✅ Loaded', elements.length, 'data elements');
+      devLog.log('Loaded', elements.length, 'data elements');
     } catch (error) {
-      devLog.error('❌ Error loading data elements:', error);
+      devLog.error('Error loading data elements:', error);
     }
   };
 
@@ -226,7 +226,7 @@ export const OrganisationUnitList: React.FC<OrganisationUnitListProps> = ({ data
       );
       setCompletenessScores(scores);
     } catch (error) {
-      devLog.error('❌ Error calculating scores:', error);
+      devLog.error('Error calculating scores:', error);
     } finally {
       setLoadingScores(false);
     }
@@ -248,7 +248,7 @@ export const OrganisationUnitList: React.FC<OrganisationUnitListProps> = ({ data
         [orgUnitId]: { ...prev[orgUnitId], [selectedPeriod]: score }
       }));
     } catch (error) {
-      devLog.error('❌ Error calculating score for unit:', orgUnitId, error);
+      devLog.error('Error calculating score for unit:', orgUnitId, error);
     } finally {
       setLoadingScoreForUnit(prev => {
         const next = new Set(prev);
@@ -384,9 +384,9 @@ export const OrganisationUnitList: React.FC<OrganisationUnitListProps> = ({ data
         changePeriodDays
       );
       setFormChanges(changes);
-      devLog.log('✅ Loaded recent changes for', Object.keys(changes).length, 'org units');
+      devLog.log('Loaded recent changes for', Object.keys(changes).length, 'org units');
     } catch (error) {
-      devLog.error('❌ Error loading recent changes:', error);
+      devLog.error('Error loading recent changes:', error);
     } finally {
       setLoadingChanges(false);
     }

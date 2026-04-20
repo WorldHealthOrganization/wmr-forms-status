@@ -1,0 +1,30 @@
+{
+  "version": "1.0.1",
+  "name": "WMR Forms Status",
+  "namespace": "wmr-form-status",
+  "description": "Tracks form completeness, submission and approval status of the main WMR form for all assigned organisation units",
+  "launch_path": "index.html",
+  "appType": "APP",
+  "short_name": "WMR Form Status",
+  "icons": {
+    "16": "form-status-icon.svg",
+    "48": "form-status-icon.svg",
+    "128": "form-status-icon.svg",
+    "256": "form-status-icon.svg"
+  },
+  "developer": {
+    "url": "https://www.who.int/teams/global-malaria-programme",
+    "name": "WHO Global Malaria Programme"
+  },
+  "defaultLocale": "en",
+  "activities": {
+    "dhis": {
+      "href": "*"
+    }
+  },
+  "authorities": [],
+  "dhis2": {
+    "apiVersion": "41",
+    "cacheVersion": "1.0.1"
+  }
+}

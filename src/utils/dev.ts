@@ -12,30 +12,17 @@ export const isDevMode = (): boolean => {
   return import.meta.env.VITE_DEBUG === 'true';
 };
 
+const DEBUG_ENABLED = isDevMode();
+const noop = () => {};
+
 /**
  * Development-only console logger
  * Only logs when in development mode
  */
 export const devLog = {
-  log: (...args: any[]) => {
-    if (isDevMode()) {
-      console.log(...args);
-    }
-  },
-  warn: (...args: any[]) => {
-    if (isDevMode()) {
-      console.warn(...args);
-    }
-  },
-  error: (...args: any[]) => {
-    if (isDevMode()) {
-      console.error(...args);
-    }
-  },
-  info: (...args: any[]) => {
-    if (isDevMode()) {
-      console.info(...args);
-    }
-  },
+  log: DEBUG_ENABLED ? (...args: any[]) => console.log(...args) : noop,
+  warn: DEBUG_ENABLED ? (...args: any[]) => console.warn(...args) : noop,
+  error: DEBUG_ENABLED ? (...args: any[]) => console.error(...args) : noop,
+  info: DEBUG_ENABLED ? (...args: any[]) => console.info(...args) : noop,
 };
 

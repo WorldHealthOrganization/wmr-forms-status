@@ -7,6 +7,7 @@ export default defineConfig(({ mode }) => {
   const dhis2BaseUrl = env.VITE_DHIS2_BASE_URL || '';
 
   return {
+    base: './',
     plugins: [react()],
     optimizeDeps: {
       exclude: ['lucide-react'],

@@ -57,7 +57,7 @@ export class CompletenessCalculator {
           // Collect unmatched elements under "Other" so they can be identified
           if (!grouped.has(UNGROUPED_GROUP_NAME)) grouped.set(UNGROUPED_GROUP_NAME, []);
           grouped.get(UNGROUPED_GROUP_NAME)!.push(el);
-          devLog.warn(`⚠️ Section not mapped to any group: "${sectionDisplay}" (element: ${el.dataElement.displayName})`);
+          devLog.warn(`Section not mapped to any group: "${sectionDisplay}" (element: ${el.dataElement.displayName})`);
         }
         continue;
       }
@@ -84,7 +84,7 @@ export class CompletenessCalculator {
     dataElements: DataSetElement[]
   ): Promise<CompletenessScore> {
     try {
-      devLog.log(`📊 Calculating completeness for orgUnit: ${orgUnitId}, period: ${period}`);
+      devLog.log(`Calculating completeness for orgUnit: ${orgUnitId}, period: ${period}`);
 
       const sectionToGroup = this.buildSectionToGroupMap();
       const elementsByGroup = this.groupDataElements(dataElements, sectionToGroup);
@@ -165,7 +165,7 @@ export class CompletenessCalculator {
         display: `${overallRoughScore}% / ${overallNuancedScore}%`,
       };
     } catch (error) {
-      devLog.error('❌ Error calculating completeness:', error);
+      devLog.error('Error calculating completeness:', error);
       return {
         groupScores: [],
         overallRoughScore: 0,
@@ -187,7 +187,7 @@ export class CompletenessCalculator {
   ): Promise<CompletenessScores> {
     const scores: CompletenessScores = {};
 
-    devLog.log(`📊 Calculating completeness for ${orgUnitIds.length} organization units`);
+    devLog.log(`Calculating completeness for ${orgUnitIds.length} organization units`);
 
     for (let i = 0; i < orgUnitIds.length; i += this.BATCH_SIZE) {
       const batch = orgUnitIds.slice(i, i + this.BATCH_SIZE);
@@ -204,7 +204,7 @@ export class CompletenessCalculator {
       }
 
       devLog.log(
-        `✅ Processed batch ${Math.floor(i / this.BATCH_SIZE) + 1}` +
+        `Processed batch ${Math.floor(i / this.BATCH_SIZE) + 1}` +
         ` of ${Math.ceil(orgUnitIds.length / this.BATCH_SIZE)}`
       );
     }

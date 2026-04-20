@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Activity, ExternalLink, Columns, ChevronDown } from 'lucide-react';
 import { ConnectionStatus } from './components/ConnectionStatus';
 import { OrganisationUnitList } from './components/OrganisationUnitList';
@@ -44,9 +44,28 @@ function App() {
     try {
       setLoading(true);
       setError('');
-      devLog.log('🚀 Initializing app and executing SQL views...');
+      devLog.log('Initializing app and executing SQL views...');
       await DHIS2Api.initializeSQLViews();
-      await loadDataSet(DEFAULT_DATASET_ID);
+
+      // Try configured datasets in order and pick the first accessible one.
+      let resolvedDataSet = false;
+      for (const ds of CONFIGURED_DATASETS) {
+        const ok = await loadDataSet(ds.id);
+        if (ok) {
+          setSelectedDataSetId(ds.id);
+          setDatasetColumns(getDatasetColumnConfig(ds.id));
+          resolvedDataSet = true;
+          break;
+        }
+      }
+
+      if (!resolvedDataSet) {
+        throw new Error(
+          `None of the configured datasets are accessible for this user/instance. ` +
+          `Configured IDs: ${CONFIGURED_DATASETS.map(ds => ds.id).join(', ')}. ` +
+          `Check dataset IDs and user permissions in DHIS2.`
+        );
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to initialize application');
     } finally {
@@ -54,13 +73,14 @@ function App() {
     }
   };
 
-  const loadDataSet = async (dataSetId: string) => {
+  const loadDataSet = async (dataSetId: string): Promise<boolean> => {
     const dataSet = await DHIS2Api.getDataSet(dataSetId);
     if (dataSet) {
       setSelectedDataSet(dataSet);
-    } else {
-      setError(`Dataset ${dataSetId} not found`);
+      setError('');
+      return true;
     }
+    return false;
   };
 
   const handleDataSetChange = async (dataSetId: string) => {
@@ -69,7 +89,10 @@ function App() {
     setLoading(true);
     setError('');
     try {
-      await loadDataSet(dataSetId);
+      const ok = await loadDataSet(dataSetId);
+      if (!ok) {
+        setError(`Dataset ${dataSetId} is not accessible for this DHIS2 user/instance`);
+      }
     } finally {
       setLoading(false);
     }

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 1024 1024">
+  <!-- Generator: Adobe Illustrator 30.2.1, SVG Export Plug-In . SVG Version: 2.1.1 Build 1)  -->
+  <defs>
+    <style>
+      .st0, .st1 {
+        fill: #14a8e2;
+      }
+
+      .st2 {
+        stroke: #cbd5e1;
+        stroke-width: 22px;
+      }
+
+      .st2, .st3 {
+        fill: none;
+        stroke-linecap: round;
+      }
+
+      .st3 {
+        stroke: #f59e0b;
+        stroke-linejoin: round;
+        stroke-width: 40px;
+      }
+
+      .st4 {
+        fill: #eaea28;
+      }
+
+      .st5 {
+        fill: #f59e0b;
+      }
+
+      .st1 {
+        stroke: #fff;
+        stroke-miterlimit: 10;
+      }
+    </style>
+  </defs>
+  <rect class="st1" x="194.88" y="75.14" width="645.54" height="880.97" rx="52" ry="52"/>
+  <line class="st2" x1="264.19" y1="292.06" x2="716.94" y2="292.06"/>
+  <line class="st2" x1="264.19" y1="411.59" x2="716.94" y2="411.59"/>
+  <line class="st2" x1="264.19" y1="531.12" x2="662.06" y2="531.12"/>
+  <line class="st2" x1="264.19" y1="650.65" x2="627.76" y2="650.65"/>
+  <ellipse class="st5" cx="792.4" cy="205.74" rx="35.67" ry="34.53"/>
+  <ellipse class="st4" cx="744.38" cy="825.3" rx="181.1" ry="175.31"/>
+  <path class="st0" d="M744.38,688.43l107.01,42.5v74.37c0,81.01-46.65,151.4-107.01,175.31-60.37-23.91-107.01-94.29-107.01-175.31v-74.37l107.01-42.5Z"/>
+  <path class="st3" d="M674.79,805.18l92.16,89.19,172.78-182.13"/>
+</svg>
