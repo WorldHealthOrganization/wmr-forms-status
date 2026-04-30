@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Building2, Search, Loader2, CheckCircle, Minus, ExternalLink, Calendar, BarChart3, ArrowUp, ArrowDown, Clock, XCircle, BadgeCheck, CircleDot } from 'lucide-react';
-import { DHIS2Api } from '../services/dhis2Api';
+import { DHIS2Api, FormProgress } from '../services/dhis2Api';
 import { OrganisationUnit, DataSet, DatasetCompleteness, CompletenessScores, DataSetElement, CompletenessCategory } from '../types/dhis2';
 import { CompletenessCalculator } from '../services/completenessCalculator';
 import { devLog } from '../utils/dev';
@@ -8,6 +8,7 @@ import { COLUMN_VISIBILITY, REGION_OVERRIDES, REPORTING_CYCLE, IGNORE_UPDATES_BE
 import { DatasetColumnConfig } from '../config/datasets';
 import { isDevMode } from '../utils/dev';
 import { UNGROUPED_GROUP_NAME } from '../config/completenessGroups';
+import { getRuntimeWebBase } from '../utils/runtime';
 
 interface OrganisationUnitListProps {
   dataSet: DataSet | null;
@@ -31,7 +32,7 @@ export const OrganisationUnitList: React.FC<OrganisationUnitListProps> = ({ data
   const [latestUpdatesMap, setLatestUpdatesMap] = useState<Map<string, string>>(new Map());
   const [subnationalDataMap, setSubnationalDataMap] = useState<Map<string, string>>(new Map());
   const [irEventCountMap, setIrEventCountMap] = useState<Map<string, number>>(new Map());
-  const [formProgressMap, setFormProgressMap] = useState<Map<string, boolean>>(new Map());
+  const [formProgressMap, setFormProgressMap] = useState<Map<string, FormProgress>>(new Map());
   const [approvalMap, setApprovalMap] = useState<Map<string, string>>(new Map());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>('');
@@ -45,7 +46,7 @@ export const OrganisationUnitList: React.FC<OrganisationUnitListProps> = ({ data
   const [actionLoadingForUnit, setActionLoadingForUnit] = useState<Set<string>>(new Set());
   const [showSectionCompleteness, setShowSectionCompleteness] = useState(false);
 
-  const baseURL = import.meta.env.VITE_DHIS2_BASE_URL || 'https://guinep.ngrok.app/dhis2';
+  const baseURL = getRuntimeWebBase();
 
   // Dataset IDs for the three completeness columns
   const DATASETS = {
@@ -197,6 +198,25 @@ export const OrganisationUnitList: React.FC<OrganisationUnitListProps> = ({ data
     }
   };
 
+  // Format the time portion of a datetime string (24-hour HH:mm).
+  // Returns null when the source string does not contain a time component
+  // — avoids showing a misleading "00:00" for date-only values.
+  const formatTime = (dateString: string | null): string | null => {
+    if (!dateString) return null;
+    if (!/[T\s]\d{2}:\d{2}/.test(dateString)) return null;
+    try {
+      const date = new Date(dateString);
+      if (isNaN(date.getTime())) return null;
+      return date.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      });
+    } catch {
+      return null;
+    }
+  };
+
   // Load data elements when dataset is available
   const loadDataElements = async () => {
     if (!dataSet) return;
@@ -278,29 +298,38 @@ export const OrganisationUnitList: React.FC<OrganisationUnitListProps> = ({ data
     // Complete — formal DHIS2 completion flag
     if (isDatasetComplete(orgUnitId, DATASETS.COMPLETENESS)) return 'complete';
 
-    // In Progress / Started — use full completeness score if available
+    // In Progress / Not Started — use full completeness score if available.
+    // Contact-Information elements are excluded: filling them in alone does
+    // not constitute real data entry.
     const score = getCompletenessScore(orgUnitId, selectedPeriod);
     if (score) {
       const relevant = score.groupScores.filter(gs => gs.groupName !== 'Contact Information');
-      return relevant.some(gs => gs.currentAnswered > 0) ? 'in-progress' : 'started';
+      return relevant.some(gs => gs.currentAnswered > 0) ? 'in-progress' : 'not-started';
     }
 
-    // Fall back to lightweight progress check
+    // Fall back to lightweight progress check.
+    // Contact-Information elements never promote a row out of Not Started —
+    // only real (non-contact) data values do.
+    //   'has-data'     → at least one non-contact value exists → In Progress
+    //   'contact-only' → only contact-info filled              → Not Started
+    //   'none'         → nothing entered                       → Not Started
     if (!formProgressMap.has(orgUnitId)) return 'unknown';
-    return formProgressMap.get(orgUnitId) ? 'started' : 'not-started';
+    return formProgressMap.get(orgUnitId) === 'has-data'
+      ? 'in-progress'
+      : 'not-started';
   };
 
   // Refresh the lightweight progress and approval state for a single org unit
   // after an un-complete or un-approve action.
   const refreshRowStatus = async (orgUnitId: string) => {
     if (!dataSet) return;
-    const [hasData, approvalStates] = await Promise.all([
-      DHIS2Api.hasDataValues(orgUnitId, selectedPeriod, dataSet.id),
+    const [progress, approvalStates] = await Promise.all([
+      DHIS2Api.getFormProgress(orgUnitId, selectedPeriod, dataSet.id),
       DHIS2Api.getApprovalStatuses([orgUnitId], selectedPeriod),
     ]);
     setFormProgressMap(prev => {
       const next = new Map(prev);
-      next.set(orgUnitId, hasData);
+      next.set(orgUnitId, progress);
       return next;
     });
     setApprovalMap(prev => {
@@ -444,10 +473,13 @@ export const OrganisationUnitList: React.FC<OrganisationUnitListProps> = ({ data
       return null;
     }
     try {
-      // Use the URL constructor + searchParams so every dynamic value is
-      // percent-encoded by the browser, preventing query-string injection.
-      // A non-http(s) baseURL (e.g. javascript:) will throw here and return null.
-      const url = new URL('/dataValues/files', baseURL);
+      // Build the absolute endpoint string first so the DHIS2 context path
+      // (e.g. "/dhis2") is preserved. Passing "/dataValues/files" as the
+      // relative arg to `new URL(..., base)` would replace the base path.
+      // searchParams still percent-encodes every dynamic value, preventing
+      // query-string injection. A non-http(s) base will throw and return null.
+      const trimmedBase = baseURL.replace(/\/+$/, '');
+      const url = new URL(`${trimmedBase}/api/dataValues/files`);
       if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
       url.searchParams.set('de', 'c9p5aky1SCy');
       url.searchParams.set('co', 'Xr12mI7VPn3');
@@ -1170,12 +1202,17 @@ export const OrganisationUnitList: React.FC<OrganisationUnitListProps> = ({ data
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div className="flex items-center">
                               {latestUpdateDate ? (
-                                <div className="flex items-center space-x-2">
-                                  <Calendar className="w-4 h-4 text-blue-500" />
-                                  <div className="text-sm">
+                                <div className="flex items-start space-x-2">
+                                  <Calendar className="w-4 h-4 text-blue-500 mt-0.5" />
+                                  <div className="text-sm leading-tight">
                                     <div className="text-xs text-gray-500">
                                       {formatDate(latestUpdateDate)}
                                     </div>
+                                    {formatTime(latestUpdateDate) && (
+                                      <div className="text-[10px] text-gray-400">
+                                        {formatTime(latestUpdateDate)}
+                                      </div>
+                                    )}
                                   </div>
                                 </div>
                               ) : (

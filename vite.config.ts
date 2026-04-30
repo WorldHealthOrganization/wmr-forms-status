@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const dhis2BaseUrl = env.VITE_DHIS2_BASE_URL || '';
+  const dhis2BaseUrl = env.VITE_REMOTE_API_BASE || env.VITE_DHIS2_BASE_URL || '';
 
   return {
     base: './',

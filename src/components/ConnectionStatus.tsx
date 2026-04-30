@@ -3,12 +3,14 @@ import { CheckCircle, XCircle, Loader2, RefreshCw, AlertTriangle } from 'lucide-
 import { DHIS2Api } from '../services/dhis2Api';
 import { User } from '../types/dhis2';
 import { isDevMode } from '../utils/dev';
+import { getRuntimeDiagnostics } from '../utils/runtime';
 
 export const ConnectionStatus: React.FC = () => {
   const [status, setStatus] = useState<'checking' | 'connected' | 'error'>('checking');
   const [userInfo, setUserInfo] = useState<User | null>(null);
   const [error, setError] = useState<string>('');
   const [isRetrying, setIsRetrying] = useState(false);
+  const diagnostics = getRuntimeDiagnostics();
 
   useEffect(() => {
     checkConnection();
@@ -119,7 +121,12 @@ export const ConnectionStatus: React.FC = () => {
             <div className="mt-2 space-y-1">
               {isDevMode() && (
                 <p className="text-sm text-gray-600">
-                  <span className="font-medium">Instance:</span> {import.meta.env.VITE_DHIS2_BASE_URL}
+                  <span className="font-medium">Instance:</span> {diagnostics.webBase}
+                </p>
+              )}
+              {isDevMode() && (
+                <p className="text-sm text-gray-600">
+                  <span className="font-medium">Mode:</span> {diagnostics.mode}
                 </p>
               )}
               {userInfo.email && (

@@ -101,3 +101,23 @@ export const SECTION_GROUPS: SectionGroup[] = [
 
 /** Group name used for sections that don't match any configured group. */
 export const UNGROUPED_GROUP_NAME = 'Other';
+
+/**
+ * Data elements belonging to the "Contact Information" section.
+ *
+ * Filling in these elements is administrative metadata, not real reporting
+ * data. They are therefore EXCLUDED when computing the Form Status column
+ * (Not Started / Started / In Progress / …).  They are still INCLUDED in
+ * the per-section completeness percentage and the overall completeness
+ * score, since those metrics measure raw form-fill progress.
+ *
+ * Source of truth: keep this list in sync with the data elements that live
+ * in the DHIS2 "Contact Information" section.
+ */
+export const CONTACT_DATA_ELEMENT_IDS: ReadonlySet<string> = new Set([
+  'KslQ9RWWUb3',
+  'AS9dprWpRl8',
+  'S9OusFNTHk1',
+  'DBqJCB6betB',
+  'ktUGd1NtMnP',
+]);

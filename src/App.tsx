@@ -7,6 +7,7 @@ import { DHIS2Api } from './services/dhis2Api';
 import { devLog } from './utils/dev';
 import { CONFIGURED_DATASETS, DEFAULT_DATASET_ID, getDatasetColumnConfig, DatasetColumnConfig } from './config/datasets';
 import { DEFAULT_GENERIC_COLUMNS, GenericColumnVisibility } from './config/columns';
+import { getRuntimeWebBase } from './utils/runtime';
 
 function App() {
   const [selectedDataSetId, setSelectedDataSetId] = useState<string>(DEFAULT_DATASET_ID);
@@ -22,7 +23,7 @@ function App() {
   const [columnsOpen, setColumnsOpen] = useState(false);
   const columnsRef = useRef<HTMLDivElement>(null);
 
-  const baseURL = import.meta.env.VITE_DHIS2_BASE_URL || 'https://guinep.ngrok.app/dhis2';
+  const baseURL = getRuntimeWebBase();
   const homepageURL = `${baseURL}/dhis-web-dataentry/index.action`;
 
   useEffect(() => {

@@ -14,6 +14,17 @@ import {
   DataValueResponse
 } from '../types/dhis2';
 import { devLog } from '../utils/dev';
+import { CONTACT_DATA_ELEMENT_IDS } from '../config/completenessGroups';
+
+/**
+ * Lightweight per-row form-progress signal used to drive the Form Status
+ * column without running a full completeness calculation.
+ *
+ *  - 'none'         → no data values exist for this orgUnit + period + dataset
+ *  - 'contact-only' → only Contact-Information elements have been filled in
+ *  - 'has-data'     → at least one non-Contact-Information element has a value
+ */
+export type FormProgress = 'none' | 'contact-only' | 'has-data';
 
 export class DHIS2Api {
   // Cache for the user's root organization unit
@@ -482,30 +493,47 @@ export class DHIS2Api {
     return countMap;
   }
 
-  // Lightweight check: does this org unit have any data values for the dataset+period?
-  // Uses pageSize=1 so DHIS2 stops scanning after the first match — very fast.
-  static async hasDataValues(orgUnitId: string, period: string, dataSetId: string): Promise<boolean> {
+  // Lightweight tri-state check used to drive the Form Status column at startup.
+  // Fetches just the dataElement IDs of any saved values for this org unit +
+  // period + dataset (no actual values), then classifies the row as:
+  //   'none'         — no values exist
+  //   'contact-only' — only contact-info elements have values
+  //   'has-data'     — at least one non-contact element has a value
+  // The response is small because we request only the dataElement field.
+  static async getFormProgress(
+    orgUnitId: string,
+    period: string,
+    dataSetId: string
+  ): Promise<FormProgress> {
     try {
       const response = await dhis2Client.get<any>('dataValueSets', {
         dataSet: dataSetId,
         orgUnit: orgUnitId,
         period,
-        paging: true,
-        pageSize: 1,
+        paging: false,
         fields: 'dataElement',
       });
-      return (response?.dataValues?.length ?? 0) > 0;
+      const values: Array<{ dataElement: string }> = response?.dataValues ?? [];
+      if (values.length === 0) return 'none';
+      const hasNonContact = values.some(
+        (dv) => !CONTACT_DATA_ELEMENT_IDS.has(dv.dataElement)
+      );
+      return hasNonContact ? 'has-data' : 'contact-only';
     } catch {
-      return false;
+      return 'none';
     }
   }
 
-  // Batch lightweight "has data" check for multiple org units.
-  static async getFormProgressMap(orgUnitIds: string[], period: string, dataSetId: string): Promise<Map<string, boolean>> {
-    const progressMap = new Map<string, boolean>();
+  // Batch lightweight progress check for multiple org units.
+  static async getFormProgressMap(
+    orgUnitIds: string[],
+    period: string,
+    dataSetId: string
+  ): Promise<Map<string, FormProgress>> {
+    const progressMap = new Map<string, FormProgress>();
     await Promise.all(
       orgUnitIds.map(async (id) => {
-        progressMap.set(id, await this.hasDataValues(id, period, dataSetId));
+        progressMap.set(id, await this.getFormProgress(id, period, dataSetId));
       })
     );
     devLog.log(`Form progress map loaded for ${progressMap.size} org units`);

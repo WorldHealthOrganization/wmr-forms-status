@@ -1,6 +1,12 @@
 import axios, { AxiosInstance, AxiosResponse } from 'axios';
 import { DHIS2Response, DHIS2Error } from '../types/dhis2';
 import { devLog } from '../utils/dev';
+import {
+  getRuntimeApiBase,
+  getRuntimeDiagnostics,
+  getRuntimeMode,
+  runRuntimeResolverAssertions,
+} from '../utils/runtime';
 
 class DHIS2Client {
   private client: AxiosInstance;
@@ -8,22 +14,22 @@ class DHIS2Client {
   private apiToken: string;
   private username: string;
   private password: string;
-  private useSessionAuth: boolean;
+  private mode: 'installed-session' | 'dev-local';
 
   constructor() {
     this.apiToken = import.meta.env.VITE_DHIS2_API_TOKEN || '';
     this.username = import.meta.env.VITE_DHIS2_USERNAME || '';
     this.password = import.meta.env.VITE_DHIS2_PASSWORD || '';
-    this.useSessionAuth = import.meta.env.PROD;
+    this.mode = getRuntimeMode();
+    runRuntimeResolverAssertions();
 
-    // In development use the Vite proxy (/dhis2-api → DHIS2 server) to avoid
-    // CORS issues. In production, prefer the current DHIS2 session on same origin.
-    const configuredURL = import.meta.env.VITE_DHIS2_BASE_URL || '';
-    this.baseURL = import.meta.env.DEV
-      ? '/dhis2-api' + (configuredURL.match(/\/api(\/.*)?$/)?.[0] || '/api')
-      : this.getProductionApiBase();
+    this.baseURL = getRuntimeApiBase();
 
     devLog.log('DHIS2 Client Configuration:');
+    const diagnostics = getRuntimeDiagnostics();
+    devLog.log('Runtime mode:', diagnostics.mode);
+    devLog.log('Runtime context path:', diagnostics.contextPath || '/');
+    devLog.log('Runtime web base:', diagnostics.webBase);
     devLog.log('Base URL:', this.baseURL);
     devLog.log('Username:', this.username ? `${this.username.substring(0, 3)}***` : 'Not set');
     devLog.log('API Token:', this.apiToken ? 'Set (****)' : 'Not set');
@@ -36,9 +42,8 @@ class DHIS2Client {
 
     let auth = undefined;
 
-    // In installed/prod mode, use the browser's current DHIS2 session.
-    // In dev mode, keep explicit auth support for local/ngrok workflows.
-    if (this.useSessionAuth) {
+    if (this.mode === 'installed-session') {
+      // Installed/prod mode uses current same-origin DHIS2 session.
       devLog.log('Using current DHIS2 session authentication');
     } else if (this.apiToken) {
       // Authentication priority in dev: API Token > Username/Password > No Auth
@@ -61,7 +66,7 @@ class DHIS2Client {
       timeout: 60000, // Increased timeout for ngrok
       // Critical settings for ngrok CORS issues
       maxRedirects: 5, // Allow some redirects for ngrok
-      withCredentials: this.useSessionAuth, // send session cookies when embedded in DHIS2
+      withCredentials: this.mode === 'installed-session', // session cookies for same-origin installed mode only
       validateStatus: function (status) {
         // Accept 2xx and 3xx status codes
         return status >= 200 && status < 400;
@@ -96,7 +101,7 @@ class DHIS2Client {
         devLog.error(`DHIS2 API Error: ${fullUrl}`, error.response?.data || error.message);
         
         if (error.response?.status === 401) {
-          if (this.useSessionAuth) {
+          if (this.mode === 'installed-session') {
             throw new Error('Authentication failed for the current DHIS2 session. Please log in again and reopen the app.');
           }
           const authMethod = this.apiToken ? 'API Token' : this.username ? 'Username/Password' : 'No Auth';
@@ -125,9 +130,10 @@ class DHIS2Client {
         }
         
         if (error.code === 'ERR_NETWORK') {
-          throw new Error(this.useSessionAuth
-            ? 'Network error - Unable to connect to the current DHIS2 server session.'
-            : 'Network error - Unable to connect to DHIS2 server via ngrok. Please verify: 1) ngrok tunnel is running, 2) URL is correct, 3) internet connection is stable');
+          if (this.mode === 'installed-session') {
+            throw new Error('Network error - Unable to connect to the current DHIS2 server session.');
+          }
+          throw new Error('Network error - Unable to connect to DHIS2 server via local proxy. Please verify tunnel URL and connectivity.');
         }
         
         // Handle CORS-related errors specifically
@@ -138,20 +144,6 @@ class DHIS2Client {
         throw new Error(`Connection failed: ${error.message}`);
       }
     );
-  }
-
-  private getProductionApiBase(): string {
-    // Typical installed app path:
-    // /<context>/api/apps/<app-namespace>/index.html
-    // API should then be /<context>/api
-    const path = window.location.pathname || '';
-    const appsIndex = path.indexOf('/api/apps/');
-    if (appsIndex >= 0) {
-      const contextPath = path.slice(0, appsIndex);
-      return `${contextPath}/api`;
-    }
-    // Safe fallback when app path shape differs.
-    return '/api';
   }
 
   async get<T>(endpoint: string, params?: Record<string, any>): Promise<DHIS2Response<T>> {
@@ -226,7 +218,7 @@ class DHIS2Client {
   }
 
   getAuthMethod(): string {
-    if (this.useSessionAuth) return 'Session Authentication';
+    if (this.mode === 'installed-session') return 'Session Authentication';
     if (this.apiToken) return 'API Token';
     if (this.username && this.password) return 'Username/Password';
     return 'No Authentication';

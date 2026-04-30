@@ -1,5 +1,5 @@
 {
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "WMR Forms Status",
   "namespace": "wmr-form-status",
   "description": "Tracks form completeness, submission and approval status of the main WMR form for all assigned organisation units",
@@ -25,6 +25,6 @@
   "authorities": [],
   "dhis2": {
     "apiVersion": "41",
-    "cacheVersion": "1.0.1"
+    "cacheVersion": "1.0.2"
   }
 }
